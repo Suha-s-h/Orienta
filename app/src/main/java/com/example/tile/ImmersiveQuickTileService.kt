@@ -17,7 +17,7 @@ class ImmersiveQuickTileService : TileService() {
     override fun onClick() {
         super.onClick()
         val controller = (application as? ScreenDeckApplication)?.controller ?: return
-        controller.cycleGlobalImmersiveMode()
+        controller.toggleGlobalImmersiveMode()
         syncTile()
     }
 

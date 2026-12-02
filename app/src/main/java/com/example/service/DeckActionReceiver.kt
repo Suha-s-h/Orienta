@@ -20,6 +20,7 @@ class DeckActionReceiver : BroadcastReceiver() {
                 val mode = RotationMode.fromNameOrDefault(modeName)
                 controller.setGlobalRotationMode(mode, autoEnableGuard = mode.isForcedLock)
             }
+            ACTION_TOGGLE_IMMERSIVE -> controller.toggleGlobalImmersiveMode()
             ACTION_CYCLE_IMMERSIVE -> controller.cycleGlobalImmersiveMode()
             ACTION_STOP_ALL -> controller.disableAllOverrides()
             ACTION_EXIT_APP -> {
@@ -40,6 +41,7 @@ class DeckActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_TOGGLE_GUARD = "com.example.action.TOGGLE_GUARD"
         const val ACTION_SET_ROTATION = "com.example.action.SET_ROTATION"
+        const val ACTION_TOGGLE_IMMERSIVE = "com.example.action.TOGGLE_IMMERSIVE"
         const val ACTION_CYCLE_IMMERSIVE = "com.example.action.CYCLE_IMMERSIVE"
         const val ACTION_STOP_ALL = "com.example.action.STOP_ALL"
         const val ACTION_EXIT_APP = "com.example.action.EXIT_APP"

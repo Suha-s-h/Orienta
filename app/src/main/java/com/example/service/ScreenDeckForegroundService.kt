@@ -64,7 +64,7 @@ class ScreenDeckForegroundService : Service() {
             context = this,
             onToggleGuard = { controller.toggleGuard() },
             onSelectRotation = { mode -> controller.setGlobalRotationMode(mode) },
-            onCycleImmersive = { controller.cycleGlobalImmersiveMode() },
+            onToggleImmersive = { controller.toggleGlobalImmersiveMode() },
             onPinCurrentApp = {
                 val label = controller.pinCurrentForegroundAppRule()
                 val msg = if (label != null) {
@@ -344,7 +344,7 @@ class ScreenDeckForegroundService : Service() {
         views.setOnClickPendingIntent(R.id.btn_portrait, rotationPendingIntent(203, RotationMode.PORTRAIT))
         views.setOnClickPendingIntent(R.id.btn_landscape, rotationPendingIntent(204, RotationMode.LANDSCAPE))
         views.setOnClickPendingIntent(R.id.btn_sensor, rotationPendingIntent(205, RotationMode.FULL_SENSOR))
-        views.setOnClickPendingIntent(R.id.btn_immersive, actionPendingIntent(206, DeckActionReceiver.ACTION_CYCLE_IMMERSIVE))
+        views.setOnClickPendingIntent(R.id.btn_immersive, actionPendingIntent(206, DeckActionReceiver.ACTION_TOGGLE_IMMERSIVE))
         views.setOnClickPendingIntent(R.id.btn_exit, actionPendingIntent(207, DeckActionReceiver.ACTION_EXIT_APP))
 
         return views

@@ -30,7 +30,7 @@ class FloatingDeckOverlay(
     private val context: Context,
     private val onToggleGuard: () -> Unit,
     private val onSelectRotation: (RotationMode) -> Unit,
-    private val onCycleImmersive: () -> Unit,
+    private val onToggleImmersive: () -> Unit,
     private val onPinCurrentApp: () -> Unit,
     private val onDismissFloating: () -> Unit
 ) {
@@ -238,7 +238,7 @@ class FloatingDeckOverlay(
                     label = if (state.effectiveImmersiveMode.isImmersiveActive) state.effectiveImmersiveMode.shortLabel else "FULL",
                     active = state.effectiveImmersiveMode.isImmersiveActive,
                     accentColor = OverlayColors.CYAN
-                ) { onCycleImmersive() },
+                ) { onToggleImmersive() },
                 chipParams(endMargin = 4)
             )
             row2.addView(

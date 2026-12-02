@@ -143,6 +143,8 @@ class ScreenDeckController(
     private var lastSyncedAutoRotateKey: Triple<RotationMode, Boolean, Boolean>? = null
     private var lastSyncedImmersiveMode: ImmersiveMode? = null
     private var lastTileKey: Triple<Boolean, RotationMode, ImmersiveMode>? = null
+    @Volatile
+    private var lastPreferredImmersiveMode: ImmersiveMode = ImmersiveMode.FULL_IMMERSIVE
 
     private fun applySideEffects(state: DeckRuntimeState) {
         val masterOn = state.preferences.masterEnabled
@@ -265,9 +267,20 @@ class ScreenDeckController(
     }
 
     fun setGlobalImmersiveMode(mode: ImmersiveMode) {
+        if (mode.isImmersiveActive) {
+            lastPreferredImmersiveMode = mode
+        }
         scope.launch {
             repository.updatePreferences { it.copy(globalImmersiveMode = mode) }
         }
+    }
+
+    fun toggleGlobalImmersiveMode() {
+        val current = runtimeState.value.preferences.globalImmersiveMode
+        if (current.isImmersiveActive) {
+            lastPreferredImmersiveMode = current
+        }
+        setGlobalImmersiveMode(resolveToggledImmersiveMode(current, lastPreferredImmersiveMode))
     }
 
     fun cycleGlobalImmersiveMode() {
@@ -276,6 +289,9 @@ class ScreenDeckController(
     }
 
     fun applyPreset(preset: DeckPreset) {
+        if (preset.immersiveMode.isImmersiveActive) {
+            lastPreferredImmersiveMode = preset.immersiveMode
+        }
         scope.launch {
             repository.updatePreferences { prefs ->
                 prefs.copy(
@@ -440,6 +456,21 @@ class ScreenDeckController(
                 )
             } catch (_: Exception) {
                 // Safe fallback if tiles are not yet added
+            }
+        }
+    }
+
+    companion object {
+        internal fun resolveToggledImmersiveMode(
+            current: ImmersiveMode,
+            preferred: ImmersiveMode
+        ): ImmersiveMode {
+            return if (current.isImmersiveActive) {
+                ImmersiveMode.NORMAL
+            } else if (preferred.isImmersiveActive) {
+                preferred
+            } else {
+                ImmersiveMode.FULL_IMMERSIVE
             }
         }
     }
