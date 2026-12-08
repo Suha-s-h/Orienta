@@ -40,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -52,6 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +62,13 @@ import androidx.compose.ui.unit.dp
 import com.example.model.DeckRuntimeState
 import com.example.model.FloatingDeckSize
 import com.example.service.SystemScreenBridge
+import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassIconOrb
+import com.example.ui.components.LiquidGlassPillBadge
+import com.example.ui.components.LiquidGlassSectionHeader
+import com.example.ui.theme.GlassSpecularBottomRight
+import com.example.ui.theme.GlassSpecularMid
+import com.example.ui.theme.GlassSpecularTopLeft
 import kotlin.math.roundToInt
 
 @Composable
@@ -89,9 +97,11 @@ fun ControlsSetupScreen(
     val adbCommand = remember(context.packageName) { SystemScreenBridge.buildAdbGrantCommand(context) }
     var adbExpanded by remember { mutableStateOf(false) }
 
+    val glassDividerColor = Color(0x16FFFFFF)
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -112,27 +122,15 @@ fun ControlsSetupScreen(
         // Section 1: Normal Android Permissions Checklist
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "ANDROID PERMISSIONS (NO ROOT)",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "${state.permissions.coreReadyCount}/3 CORE READY",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (state.permissions.isFullyConfigured) colorScheme.tertiary else colorScheme.primary
-                    )
-                }
+                LiquidGlassSectionHeader(
+                    title = "ANDROID PERMISSIONS (NO ROOT)",
+                    trailing = "${state.permissions.coreReadyCount}/3 CORE READY",
+                    trailingColor = if (state.permissions.isFullyConfigured) colorScheme.tertiary else colorScheme.primary
+                )
 
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = colorScheme.surface,
-                    border = BorderStroke(1.dp, colorScheme.outlineVariant)
+                LiquidGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp)
                 ) {
                     Column {
                         PermissionRow(
@@ -144,17 +142,17 @@ fun ControlsSetupScreen(
                             onClick = onRequestOverlayPermission,
                             testTag = "perm_overlay_row"
                         )
-                        HorizontalDivider(color = colorScheme.outlineVariant)
+                        HorizontalDivider(color = glassDividerColor)
                         PermissionRow(
                             icon = Icons.Default.AccessibilityNew,
                             title = "Accessibility Auto-Switch",
-                            subtitle = "Instantly applies per-app rules when switching apps & strengthens fullscreen immersion.",
+                            subtitle = "Instantly applies per-app rules when switching apps & enables smart keyboard auto-yield.",
                             granted = state.permissions.hasAccessibility,
                             badge = "RECOMMENDED",
                             onClick = onRequestAccessibilityPermission,
                             testTag = "perm_accessibility_row"
                         )
-                        HorizontalDivider(color = colorScheme.outlineVariant)
+                        HorizontalDivider(color = glassDividerColor)
                         PermissionRow(
                             icon = Icons.Default.NotificationsActive,
                             title = "Notification Control Bar",
@@ -164,7 +162,7 @@ fun ControlsSetupScreen(
                             onClick = onRequestNotificationPermission,
                             testTag = "perm_notifications_row"
                         )
-                        HorizontalDivider(color = colorScheme.outlineVariant)
+                        HorizontalDivider(color = glassDividerColor)
                         PermissionRow(
                             icon = Icons.Default.SettingsSuggest,
                             title = "Modify System Settings",
@@ -182,15 +180,15 @@ fun ControlsSetupScreen(
         // Section 2: Floating Mini-Deck Studio
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "FLOATING MINI-DECK",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colorScheme.onSurfaceVariant
+                LiquidGlassSectionHeader(
+                    title = "FLOATING MINI-DECK",
+                    trailing = if (state.preferences.floatingDeckEnabled) "VISIBLE" else "HIDDEN"
                 )
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = colorScheme.surface,
-                    border = BorderStroke(1.dp, colorScheme.outlineVariant)
+                LiquidGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    isActive = state.preferences.floatingDeckEnabled,
+                    accentColor = colorScheme.secondary
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -204,9 +202,8 @@ fun ControlsSetupScreen(
                             testTag = "switch_floating_deck"
                         )
 
-                        HorizontalDivider(color = colorScheme.outlineVariant)
+                        HorizontalDivider(color = glassDividerColor)
 
-                        // Handle Size Selector
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Handle Size",
@@ -219,33 +216,39 @@ fun ControlsSetupScreen(
                             ) {
                                 FloatingDeckSize.entries.forEach { size ->
                                     val selected = state.preferences.floatingSize == size
-                                    Surface(
+                                    val rim = if (selected) {
+                                        Brush.linearGradient(
+                                            colors = listOf(colorScheme.secondary.copy(alpha = 0.85f), colorScheme.secondary.copy(alpha = 0.35f))
+                                        )
+                                    } else {
+                                        Brush.linearGradient(
+                                            colors = listOf(GlassSpecularTopLeft, GlassSpecularMid, GlassSpecularBottomRight)
+                                        )
+                                    }
+                                    Box(
                                         modifier = Modifier
                                             .weight(1f)
                                             .height(40.dp)
-                                            .clip(RoundedCornerShape(10.dp))
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (selected) colorScheme.secondary.copy(alpha = 0.22f)
+                                                else Color(0x16FFFFFF)
+                                            )
+                                            .border(1.dp, rim, CircleShape)
                                             .clickable { onFloatingSizeChange(size) }
                                             .testTag("floating_size_${size.name.lowercase()}"),
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (selected) colorScheme.secondaryContainer else colorScheme.surfaceContainerHigh,
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (selected) colorScheme.secondary else colorScheme.outlineVariant
-                                        )
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                text = size.label,
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = if (selected) colorScheme.secondary else colorScheme.onSurface
-                                            )
-                                        }
+                                        Text(
+                                            text = size.label,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = if (selected) colorScheme.secondary else colorScheme.onSurface
+                                        )
                                     }
                                 }
                             }
                         }
 
-                        // Opacity Slider
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -256,10 +259,10 @@ fun ControlsSetupScreen(
                                     style = MaterialTheme.typography.titleSmall,
                                     color = colorScheme.onSurface
                                 )
-                                Text(
+                                LiquidGlassPillBadge(
                                     text = "${(state.preferences.floatingOpacity * 100).roundToInt()}%",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = colorScheme.secondary
+                                    accent = colorScheme.secondary,
+                                    active = true
                                 )
                             }
                             Slider(
@@ -269,7 +272,7 @@ fun ControlsSetupScreen(
                                 colors = SliderDefaults.colors(
                                     thumbColor = colorScheme.secondary,
                                     activeTrackColor = colorScheme.secondary,
-                                    inactiveTrackColor = colorScheme.surfaceContainerHigh
+                                    inactiveTrackColor = Color(0x28FFFFFF)
                                 )
                             )
                         }
@@ -286,18 +289,16 @@ fun ControlsSetupScreen(
             }
         }
 
-        // Section 3: Quick Settings Tiles & Engine Behavior
+        // Section 3: Control Surfaces & Engine
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "CONTROL SURFACES & ENGINE",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colorScheme.onSurfaceVariant
+                LiquidGlassSectionHeader(
+                    title = "CONTROL SURFACES & ENGINE",
+                    trailing = "PREFERENCES"
                 )
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = colorScheme.surface,
-                    border = BorderStroke(1.dp, colorScheme.outlineVariant)
+                LiquidGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -310,7 +311,7 @@ fun ControlsSetupScreen(
                             onCheckedChange = onNotificationBarChange,
                             testTag = "switch_notif_bar"
                         )
-                        HorizontalDivider(color = colorScheme.outlineVariant)
+                        HorizontalDivider(color = glassDividerColor)
                         ToggleRow(
                             title = "OLED Clean Bar Masking",
                             subtitle = "Masks status and navigation bar regions cleanly in immersive modes without blocking touches or typing.",
@@ -318,7 +319,7 @@ fun ControlsSetupScreen(
                             onCheckedChange = onOledMaskChange,
                             testTag = "switch_oled_mask"
                         )
-                        HorizontalDivider(color = colorScheme.outlineVariant)
+                        HorizontalDivider(color = glassDividerColor)
                         ToggleRow(
                             title = "Sync System Auto-Rotate",
                             subtitle = "Keeps Android's system auto-rotate setting aligned with your selected rotation lock.",
@@ -326,15 +327,15 @@ fun ControlsSetupScreen(
                             onCheckedChange = onSyncAutoRotateChange,
                             testTag = "switch_sync_autorotate"
                         )
-                        HorizontalDivider(color = colorScheme.outlineVariant)
+                        HorizontalDivider(color = glassDividerColor)
                         ToggleRow(
                             title = "Restore on Device Boot",
-                            subtitle = "Automatically re-arms ScreenDeck after your phone restarts.",
+                            subtitle = "Automatically re-arms Orienta after your phone restarts.",
                             checked = state.preferences.startOnBoot,
                             onCheckedChange = onStartOnBootChange,
                             testTag = "switch_start_boot"
                         )
-                        HorizontalDivider(color = colorScheme.outlineVariant)
+                        HorizontalDivider(color = glassDividerColor)
                         ToggleRow(
                             title = "Tactile Haptic Feedback",
                             subtitle = "Subtle hardware click feedback on keycap presses and guard toggles.",
@@ -347,23 +348,24 @@ fun ControlsSetupScreen(
             }
         }
 
-        // Quick Settings Tile Tip Card
+        // Quick Settings Tile Tip Glass Card
         item {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = colorScheme.surface,
-                border = BorderStroke(1.dp, colorScheme.outlineVariant)
+            LiquidGlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.Top
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.GridView,
+                    LiquidGlassIconOrb(
+                        icon = Icons.Default.GridView,
                         contentDescription = "Quick Settings Tiles",
-                        tint = colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
+                        active = true,
+                        accentColor = colorScheme.primary,
+                        size = 40.dp,
+                        iconSize = 20.dp
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
@@ -381,16 +383,13 @@ fun ControlsSetupScreen(
             }
         }
 
-        // Optional Advanced ADB True-Immersive Boost (collapsed by default)
+        // Optional Advanced ADB Boost
         item {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = colorScheme.surface,
-                border = BorderStroke(
-                    1.dp,
-                    if (state.permissions.hasWriteSecureSettings) colorScheme.tertiary.copy(alpha = 0.6f)
-                    else colorScheme.outlineVariant
-                )
+            LiquidGlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                isActive = state.permissions.hasWriteSecureSettings,
+                accentColor = colorScheme.tertiary
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -401,11 +400,13 @@ fun ControlsSetupScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = if (state.permissions.hasWriteSecureSettings) Icons.Default.VerifiedUser else Icons.Default.Terminal,
+                        LiquidGlassIconOrb(
+                            icon = if (state.permissions.hasWriteSecureSettings) Icons.Default.VerifiedUser else Icons.Default.Terminal,
                             contentDescription = "Optional ADB boost",
-                            tint = if (state.permissions.hasWriteSecureSettings) colorScheme.tertiary else colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
+                            active = state.permissions.hasWriteSecureSettings,
+                            accentColor = colorScheme.tertiary,
+                            size = 40.dp,
+                            iconSize = 20.dp
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -436,16 +437,16 @@ fun ControlsSetupScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "ScreenDeck already works with normal Android permissions above. If your device ROM supports system policy_control, you may optionally grant WRITE_SECURE_SETTINGS via computer or Wireless Debugging:",
+                                text = "Orienta already works with normal Android permissions above. If your device ROM supports system policy_control, you may optionally grant WRITE_SECURE_SETTINGS via computer or Wireless Debugging:",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colorScheme.onSurfaceVariant
                             )
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(colorScheme.surfaceContainerLow)
-                                    .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color(0x99060A10))
+                                    .border(1.dp, Color(0x2EFFFFFF), RoundedCornerShape(14.dp))
                                     .padding(12.dp)
                             ) {
                                 Text(
@@ -463,6 +464,8 @@ fun ControlsSetupScreen(
                                         clipboard.setText(AnnotatedString(adbCommand))
                                         onShowMessage("Copied ADB command to clipboard")
                                     },
+                                    shape = CircleShape,
+                                    border = BorderStroke(1.dp, Color(0x38FFFFFF)),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(44.dp)
@@ -485,6 +488,7 @@ fun ControlsSetupScreen(
                                             else "Standard normal-permission mode active (ADB not granted)"
                                         )
                                     },
+                                    shape = CircleShape,
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(44.dp)
@@ -502,8 +506,6 @@ fun ControlsSetupScreen(
                 }
             }
         }
-
-        item { Spacer(modifier = Modifier.height(14.dp)) }
     }
 }
 
@@ -527,38 +529,24 @@ private fun PermissionRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(
-                    if (granted) colorScheme.tertiaryContainer
-                    else colorScheme.surfaceContainerHigh
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = if (granted) Icons.Default.CheckCircle else icon,
-                contentDescription = title,
-                tint = if (granted) colorScheme.tertiary else colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        LiquidGlassIconOrb(
+            icon = if (granted) Icons.Default.CheckCircle else icon,
+            contentDescription = title,
+            active = granted,
+            accentColor = if (granted) colorScheme.tertiary else colorScheme.primary,
+            size = 42.dp,
+            iconSize = 20.dp
+        )
 
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colorScheme.onSurface
-                )
-            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = colorScheme.onSurface
+            )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -566,21 +554,11 @@ private fun PermissionRow(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(
-                    if (granted) colorScheme.tertiaryContainer
-                    else colorScheme.primaryContainer
-                )
-                .padding(horizontal = 9.dp, vertical = 5.dp)
-        ) {
-            Text(
-                text = if (granted) "GRANTED" else if (badge == "OPTIONAL") "SETUP" else "GRANT",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (granted) colorScheme.tertiary else colorScheme.primary
-            )
-        }
+        LiquidGlassPillBadge(
+            text = if (granted) "GRANTED" else if (badge == "OPTIONAL") "SETUP" else "GRANT",
+            accent = if (granted) colorScheme.tertiary else colorScheme.primary,
+            active = true
+        )
     }
 }
 
@@ -622,8 +600,9 @@ private fun ToggleRow(
             colors = SwitchDefaults.colors(
                 checkedThumbColor = colorScheme.onPrimary,
                 checkedTrackColor = colorScheme.primary,
-                uncheckedThumbColor = colorScheme.onSurfaceVariant,
-                uncheckedTrackColor = colorScheme.surfaceContainerHigh
+                uncheckedThumbColor = Color(0xFFCBD5E1),
+                uncheckedTrackColor = Color(0x28FFFFFF),
+                uncheckedBorderColor = Color(0x38FFFFFF)
             )
         )
     }

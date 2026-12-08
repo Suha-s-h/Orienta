@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,8 +42,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.DeckRuntimeState
-import com.example.model.ImmersiveMode
-import com.example.model.RotationMode
+import com.example.ui.theme.GlassSpecularBottomRight
+import com.example.ui.theme.GlassSpecularMid
+import com.example.ui.theme.GlassSpecularTopLeft
 
 @Composable
 fun ViewportTelemetryStage(
@@ -81,16 +80,19 @@ fun ViewportTelemetryStage(
         targetValue = when {
             guardActive && rotationMode.isForcedLock -> colorScheme.primary
             immersiveMode.isImmersiveActive -> colorScheme.secondary
-            else -> colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+            else -> colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
         },
         label = "led_color"
     )
 
-    Surface(
+    val activeStage = guardActive && rotationMode.isForcedLock || immersiveMode.isImmersiveActive
+
+    LiquidGlassCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = colorScheme.surface,
-        border = BorderStroke(1.dp, colorScheme.outlineVariant)
+        shape = RoundedCornerShape(26.dp),
+        isActive = activeStage,
+        accentColor = if (guardActive && rotationMode.isForcedLock) colorScheme.primary else colorScheme.secondary,
+        elevated = true
     ) {
         Box(
             modifier = Modifier
@@ -98,11 +100,11 @@ fun ViewportTelemetryStage(
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            ledColor.copy(alpha = 0.14f),
+                            ledColor.copy(alpha = 0.16f),
                             Color.Transparent
                         ),
-                        center = Offset(220f, 160f),
-                        radius = 480f
+                        center = Offset(200f, 150f),
+                        radius = 460f
                     )
                 )
                 .padding(16.dp)
@@ -112,41 +114,50 @@ fun ViewportTelemetryStage(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Animated Hardware Viewport Canvas
+                // Frosted Instrument Lens Preview
+                val wellShape = RoundedCornerShape(22.dp)
+                val wellRim = Brush.linearGradient(
+                    colors = listOf(GlassSpecularTopLeft, GlassSpecularMid, GlassSpecularBottomRight)
+                )
                 Box(
                     modifier = Modifier
                         .size(116.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(colorScheme.surfaceContainerLow)
-                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(18.dp)),
+                        .clip(wellShape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color(0x28FFFFFF),
+                                    Color(0x0D0A1019)
+                                )
+                            )
+                        )
+                        .border(1.dp, wellRim, wellShape),
                     contentAlignment = Alignment.Center
                 ) {
                     val primaryAccent = colorScheme.primary
                     val secondaryAccent = colorScheme.secondary
-                    val frameColor = colorScheme.outline
-                    val screenFill = colorScheme.background
+                    val frameColor = Color(0x66FFFFFF)
+                    val screenFill = Color(0xB3070C14)
                     val barColor = colorScheme.onSurfaceVariant
 
                     Canvas(modifier = Modifier.fillMaxSize().padding(10.dp)) {
                         val center = Offset(size.width / 2f, size.height / 2f)
                         val dialRadius = size.minDimension * 0.48f
 
-                        // Subtle precision telemetry tick ring
                         drawCircle(
-                            color = frameColor.copy(alpha = 0.25f),
+                            color = Color(0x30FFFFFF),
                             radius = dialRadius,
                             center = center,
                             style = Stroke(width = 1.dp.toPx())
                         )
 
-                        // Cardinal degree pips
                         listOf(0f, 90f, 180f, 270f).forEach { deg ->
                             rotate(degrees = deg, pivot = center) {
                                 drawLine(
                                     color = if (guardActive && rotationMode.previewDegrees == deg && rotationMode.isForcedLock) {
                                         primaryAccent
                                     } else {
-                                        frameColor.copy(alpha = 0.45f)
+                                        Color(0x4DFFFFFF)
                                     },
                                     start = Offset(center.x, center.y - dialRadius - 2.dp.toPx()),
                                     end = Offset(center.x, center.y - dialRadius + 4.dp.toPx()),
@@ -155,76 +166,66 @@ fun ViewportTelemetryStage(
                             }
                         }
 
-                        // Rotating Device Frame
                         rotate(degrees = animatedDegrees, pivot = center) {
                             val phoneW = size.minDimension * 0.44f
                             val phoneH = size.minDimension * 0.72f
                             val left = center.x - phoneW / 2f
                             val top = center.y - phoneH / 2f
 
-                            // Outer chassis
                             drawRoundRect(
                                 color = screenFill,
                                 topLeft = Offset(left, top),
                                 size = Size(phoneW, phoneH),
-                                cornerRadius = CornerRadius(9.dp.toPx(), 9.dp.toPx())
+                                cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
                             )
                             drawRoundRect(
                                 color = if (guardActive && rotationMode.isForcedLock) primaryAccent else frameColor,
                                 topLeft = Offset(left, top),
                                 size = Size(phoneW, phoneH),
-                                cornerRadius = CornerRadius(9.dp.toPx(), 9.dp.toPx()),
+                                cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx()),
                                 style = Stroke(width = 1.8.dp.toPx())
                             )
 
-                            // Immersive corner brackets when fullscreen active
                             if (immersiveMode.isImmersiveActive) {
                                 val pad = 5.dp.toPx()
                                 val len = 7.dp.toPx()
                                 val bStroke = 1.8.dp.toPx()
-                                // Top-left
                                 drawLine(secondaryAccent, Offset(left + pad, top + pad), Offset(left + pad + len, top + pad), bStroke)
                                 drawLine(secondaryAccent, Offset(left + pad, top + pad), Offset(left + pad, top + pad + len), bStroke)
-                                // Top-right
                                 drawLine(secondaryAccent, Offset(left + phoneW - pad, top + pad), Offset(left + phoneW - pad - len, top + pad), bStroke)
                                 drawLine(secondaryAccent, Offset(left + phoneW - pad, top + pad), Offset(left + phoneW - pad, top + pad + len), bStroke)
-                                // Bottom-left
                                 drawLine(secondaryAccent, Offset(left + pad, top + phoneH - pad), Offset(left + pad + len, top + phoneH - pad), bStroke)
                                 drawLine(secondaryAccent, Offset(left + pad, top + phoneH - pad), Offset(left + pad, top + phoneH - pad - len), bStroke)
-                                // Bottom-right
                                 drawLine(secondaryAccent, Offset(left + phoneW - pad, top + phoneH - pad), Offset(left + phoneW - pad - len, top + phoneH - pad), bStroke)
                                 drawLine(secondaryAccent, Offset(left + phoneW - pad, top + phoneH - pad), Offset(left + phoneW - pad, top + phoneH - pad - len), bStroke)
                             }
 
-                            // Top status bar indicator (fades away when hidden)
                             if (statusBarAlpha > 0.05f) {
                                 drawRoundRect(
-                                    color = barColor.copy(alpha = 0.65f * statusBarAlpha),
+                                    color = barColor.copy(alpha = 0.70f * statusBarAlpha),
                                     topLeft = Offset(left + 7.dp.toPx(), top + 5.dp.toPx()),
                                     size = Size(phoneW - 14.dp.toPx(), 3.dp.toPx()),
                                     cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
                                 )
                             }
 
-                            // Orientation UP chevron indicator inside screen
                             val triY = center.y - 4.dp.toPx()
                             drawLine(
-                                color = if (guardActive && rotationMode.isForcedLock) primaryAccent else barColor.copy(alpha = 0.7f),
+                                color = if (guardActive && rotationMode.isForcedLock) primaryAccent else barColor.copy(alpha = 0.75f),
                                 start = Offset(center.x - 5.dp.toPx(), triY + 4.dp.toPx()),
                                 end = Offset(center.x, triY - 2.dp.toPx()),
                                 strokeWidth = 2.dp.toPx()
                             )
                             drawLine(
-                                color = if (guardActive && rotationMode.isForcedLock) primaryAccent else barColor.copy(alpha = 0.7f),
+                                color = if (guardActive && rotationMode.isForcedLock) primaryAccent else barColor.copy(alpha = 0.75f),
                                 start = Offset(center.x, triY - 2.dp.toPx()),
                                 end = Offset(center.x + 5.dp.toPx(), triY + 4.dp.toPx()),
                                 strokeWidth = 2.dp.toPx()
                             )
 
-                            // Bottom nav bar indicator (fades away when hidden)
                             if (navBarAlpha > 0.05f) {
                                 drawRoundRect(
-                                    color = barColor.copy(alpha = 0.65f * navBarAlpha),
+                                    color = barColor.copy(alpha = 0.70f * navBarAlpha),
                                     topLeft = Offset(left + phoneW * 0.25f, top + phoneH - 7.dp.toPx()),
                                     size = Size(phoneW * 0.50f, 2.5.dp.toPx()),
                                     cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
@@ -234,7 +235,7 @@ fun ViewportTelemetryStage(
                     }
                 }
 
-                // Right-side Live Telemetry Readout & Actions
+                // Live Telemetry Readout & Capsule Reset Action
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -270,12 +271,12 @@ fun ViewportTelemetryStage(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TelemetryPill(
+                        LiquidGlassPillBadge(
                             text = rotationMode.angleBadge,
                             accent = colorScheme.primary,
                             active = guardActive && rotationMode.isForcedLock
                         )
-                        TelemetryPill(
+                        LiquidGlassPillBadge(
                             text = immersiveMode.shortLabel,
                             accent = colorScheme.secondary,
                             active = immersiveMode.isImmersiveActive
@@ -284,65 +285,38 @@ fun ViewportTelemetryStage(
 
                     Spacer(modifier = Modifier.height(2.dp))
 
-                    // Reset All Overrides Action
-                    Surface(
+                    // Translucent Glass Pill Action Button
+                    val resetRim = Brush.linearGradient(
+                        colors = listOf(GlassSpecularTopLeft, GlassSpecularMid, GlassSpecularBottomRight)
+                    )
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(CircleShape)
+                            .background(Color(0x1EFFFFFF))
+                            .border(1.dp, resetRim, CircleShape)
                             .clickable(onClick = onResetAll)
-                            .testTag("reset_all_overrides_button"),
-                        shape = RoundedCornerShape(10.dp),
-                        color = colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(1.dp, colorScheme.outlineVariant)
+                            .testTag("reset_all_overrides_button")
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Reset rotation and fullscreen to default",
-                                tint = colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "RESET OVERRIDES",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "Reset rotation and fullscreen to default",
+                            tint = colorScheme.onSurface,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "RESET OVERRIDES",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colorScheme.onSurface
+                        )
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun TelemetryPill(
-    text: String,
-    accent: Color,
-    active: Boolean
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (active) accent.copy(alpha = 0.18f) else colorScheme.surfaceContainerHigh)
-            .border(
-                width = 1.dp,
-                color = if (active) accent.copy(alpha = 0.7f) else colorScheme.outlineVariant,
-                shape = RoundedCornerShape(6.dp)
-            )
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (active) accent else colorScheme.onSurfaceVariant
-        )
     }
 }

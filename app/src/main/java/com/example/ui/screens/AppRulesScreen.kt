@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,7 +43,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -55,6 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -66,6 +68,15 @@ import com.example.model.BuiltInPresets
 import com.example.model.DeckRuntimeState
 import com.example.model.ImmersiveMode
 import com.example.model.RotationMode
+import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassIconOrb
+import com.example.ui.components.LiquidGlassPillBadge
+import com.example.ui.theme.GlassFillBase
+import com.example.ui.theme.GlassFillElevated
+import com.example.ui.theme.GlassFillSheet
+import com.example.ui.theme.GlassSpecularBottomRight
+import com.example.ui.theme.GlassSpecularMid
+import com.example.ui.theme.GlassSpecularTopLeft
 import com.example.ui.viewmodel.AppRuleRowUi
 import com.example.ui.viewmodel.AppRulesFilter
 
@@ -113,46 +124,38 @@ fun AppRulesScreen(
                 )
             }
             val activeCount = rows.count { it.rule != null && it.rule.isEnabled }
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = if (activeCount > 0) colorScheme.primaryContainer else colorScheme.surface,
-                border = BorderStroke(
-                    1.dp,
-                    if (activeCount > 0) colorScheme.primary else colorScheme.outlineVariant
-                )
-            ) {
-                Text(
-                    text = "$activeCount ACTIVE",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (activeCount > 0) colorScheme.primary else colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                )
-            }
+            LiquidGlassPillBadge(
+                text = "$activeCount ACTIVE",
+                accent = colorScheme.primary,
+                active = activeCount > 0,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
         if (!state.permissions.hasAccessibility) {
-            Surface(
+            LiquidGlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable(onClick = onOpenAccessibilitySettings)
                     .testTag("enable_accessibility_banner"),
-                shape = RoundedCornerShape(14.dp),
-                color = colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                border = BorderStroke(1.dp, colorScheme.secondary.copy(alpha = 0.65f))
+                shape = RoundedCornerShape(20.dp),
+                isActive = true,
+                accentColor = colorScheme.secondary,
+                onClick = onOpenAccessibilitySettings
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.AccessibilityNew,
+                    LiquidGlassIconOrb(
+                        icon = Icons.Default.AccessibilityNew,
                         contentDescription = "Enable Accessibility Service",
-                        tint = colorScheme.secondary,
-                        modifier = Modifier.size(20.dp)
+                        active = true,
+                        accentColor = colorScheme.secondary,
+                        size = 38.dp,
+                        iconSize = 20.dp
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -161,22 +164,22 @@ fun AppRulesScreen(
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = "Tap to allow ScreenDeck to detect app launches and switch rules automatically.",
+                            text = "Tap to detect app launches and apply per-app rules automatically.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
                     }
-                    Text(
+                    LiquidGlassPillBadge(
                         text = "ENABLE",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colorScheme.secondary
+                        accent = colorScheme.secondary,
+                        active = true
                     )
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        // Search input
+        // Frosted Glass Search Pill
         OutlinedTextField(
             value = searchQuery,
             onValueChange = onSearchQueryChange,
@@ -209,12 +212,12 @@ fun AppRulesScreen(
                 }
             },
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = CircleShape,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = colorScheme.surface,
-                unfocusedContainerColor = colorScheme.surface,
-                focusedBorderColor = colorScheme.primary,
-                unfocusedBorderColor = colorScheme.outlineVariant,
+                focusedContainerColor = GlassFillElevated,
+                unfocusedContainerColor = GlassFillBase,
+                focusedBorderColor = colorScheme.primary.copy(alpha = 0.8f),
+                unfocusedBorderColor = Color(0x33FFFFFF),
                 focusedTextColor = colorScheme.onSurface,
                 unfocusedTextColor = colorScheme.onSurface
             )
@@ -222,36 +225,38 @@ fun AppRulesScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Filter Chips
+        // Frosted Glass Filter Pills
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             AppRulesFilter.entries.forEach { filter ->
                 val selected = selectedFilter == filter
-                Surface(
+                val rim = if (selected) {
+                    Brush.linearGradient(
+                        colors = listOf(colorScheme.primary.copy(alpha = 0.85f), colorScheme.primary.copy(alpha = 0.35f))
+                    )
+                } else {
+                    Brush.linearGradient(
+                        colors = listOf(GlassSpecularTopLeft, GlassSpecularMid, GlassSpecularBottomRight)
+                    )
+                }
+                Box(
                     modifier = Modifier
                         .height(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(CircleShape)
+                        .background(if (selected) colorScheme.primary.copy(alpha = 0.22f) else GlassFillBase)
+                        .border(1.dp, rim, CircleShape)
                         .clickable { onFilterSelected(filter) }
-                        .testTag("filter_${filter.name.lowercase()}"),
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (selected) colorScheme.primaryContainer else colorScheme.surface,
-                    border = BorderStroke(
-                        1.dp,
-                        if (selected) colorScheme.primary else colorScheme.outlineVariant
-                    )
+                        .testTag("filter_${filter.name.lowercase()}")
+                        .padding(horizontal = 14.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = filter.label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text(
+                        text = filter.label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -269,43 +274,55 @@ fun AppRulesScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
+                    .padding(bottom = 96.dp, start = 12.dp, end = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                LiquidGlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Apps,
-                        contentDescription = null,
-                        tint = colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(44.dp)
-                    )
-                    Text(
-                        text = if (selectedFilter == AppRulesFilter.CONFIGURED) {
-                            "No per-app rules yet"
-                        } else {
-                            "No matching apps found"
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colorScheme.onSurface
-                    )
-                    Text(
-                        text = if (selectedFilter == AppRulesFilter.CONFIGURED) {
-                            "Switch to All Apps and tap any app to configure automatic rotation and fullscreen modes."
-                        } else {
-                            "Try a different search keyword or switch filters."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant
-                    )
-                    if (selectedFilter == AppRulesFilter.CONFIGURED) {
-                        OutlinedButton(
-                            onClick = { onFilterSelected(AppRulesFilter.ALL) },
-                            modifier = Modifier.testTag("browse_all_apps_button")
-                        ) {
-                            Text("Browse All Apps")
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        LiquidGlassIconOrb(
+                            icon = Icons.Default.Apps,
+                            contentDescription = null,
+                            active = false,
+                            accentColor = colorScheme.primary,
+                            size = 52.dp,
+                            iconSize = 26.dp
+                        )
+                        Text(
+                            text = if (selectedFilter == AppRulesFilter.CONFIGURED) {
+                                "No per-app rules yet"
+                            } else {
+                                "No matching apps found"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (selectedFilter == AppRulesFilter.CONFIGURED) {
+                                "Switch to All Apps and tap any app to configure automatic rotation and fullscreen modes."
+                            } else {
+                                "Try a different search keyword or switch filters."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant
+                        )
+                        if (selectedFilter == AppRulesFilter.CONFIGURED) {
+                            OutlinedButton(
+                                onClick = { onFilterSelected(AppRulesFilter.ALL) },
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, colorScheme.primary.copy(alpha = 0.65f)),
+                                modifier = Modifier.testTag("browse_all_apps_button")
+                            ) {
+                                Text("Browse All Apps", color = colorScheme.primary)
+                            }
                         }
                     }
                 }
@@ -313,7 +330,7 @@ fun AppRulesScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 18.dp),
+                contentPadding = PaddingValues(bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(rows, key = { it.app.packageName }) { row ->
@@ -335,7 +352,8 @@ fun AppRulesScreen(
         ModalBottomSheet(
             onDismissRequest = { editingRow = null },
             sheetState = sheetState,
-            containerColor = colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = GlassFillSheet,
             contentColor = colorScheme.onSurface
         ) {
             AppRuleEditorSheet(
@@ -364,18 +382,14 @@ private fun AppRuleRowCard(
     val rule = row.rule
     val isRuleActive = rule != null && rule.isEnabled
 
-    Surface(
+    LiquidGlassCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
             .testTag("app_rule_card_${row.app.packageName}"),
-        shape = RoundedCornerShape(16.dp),
-        color = colorScheme.surface,
-        border = BorderStroke(
-            width = if (isRuleActive) 1.25.dp else 1.dp,
-            color = if (isRuleActive) colorScheme.primary.copy(alpha = 0.7f) else colorScheme.outlineVariant
-        )
+        shape = RoundedCornerShape(20.dp),
+        isActive = isRuleActive,
+        accentColor = colorScheme.primary,
+        onClick = onClick
     ) {
         Row(
             modifier = Modifier
@@ -403,15 +417,15 @@ private fun AppRuleRowCard(
 
                 if (rule != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        MiniBadge(
+                        LiquidGlassPillBadge(
                             text = rule.rotationMode.shortLabel,
-                            active = isRuleActive && rule.rotationMode.isForcedLock,
-                            isCyan = false
+                            accent = colorScheme.primary,
+                            active = isRuleActive && rule.rotationMode.isForcedLock
                         )
-                        MiniBadge(
+                        LiquidGlassPillBadge(
                             text = rule.immersiveMode.shortLabel,
-                            active = isRuleActive && rule.immersiveMode.isImmersiveActive,
-                            isCyan = true
+                            accent = colorScheme.secondary,
+                            active = isRuleActive && rule.immersiveMode.isImmersiveActive
                         )
                     }
                 } else {
@@ -431,15 +445,20 @@ private fun AppRuleRowCard(
                     onCheckedChange = onToggleEnabled,
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = colorScheme.onPrimary,
-                        checkedTrackColor = colorScheme.primary
+                        checkedTrackColor = colorScheme.primary,
+                        uncheckedThumbColor = Color(0xFFCBD5E1),
+                        uncheckedTrackColor = Color(0x28FFFFFF),
+                        uncheckedBorderColor = Color(0x38FFFFFF)
                     )
                 )
             } else {
-                Icon(
-                    imageVector = Icons.Default.Tune,
+                LiquidGlassIconOrb(
+                    icon = Icons.Default.Tune,
                     contentDescription = "Configure rule for ${row.app.label}",
-                    tint = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
+                    active = false,
+                    accentColor = colorScheme.primary,
+                    size = 34.dp,
+                    iconSize = 18.dp
                 )
             }
         }
@@ -461,21 +480,23 @@ private fun InstalledAppIcon(
         }
     }
 
+    val iconShape = RoundedCornerShape(13.dp)
     if (bitmap != null) {
         Image(
             bitmap = bitmap,
             contentDescription = "$appLabel icon",
             modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(44.dp)
+                .clip(iconShape)
+                .border(1.dp, Color(0x33FFFFFF), iconShape)
         )
     } else {
         Box(
             modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
+                .size(44.dp)
+                .clip(iconShape)
+                .background(Color(0x20FFFFFF))
+                .border(1.dp, Color(0x33FFFFFF), iconShape),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -484,33 +505,6 @@ private fun InstalledAppIcon(
                 color = MaterialTheme.colorScheme.primary
             )
         }
-    }
-}
-
-@Composable
-private fun MiniBadge(
-    text: String,
-    active: Boolean,
-    isCyan: Boolean
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    val accent = if (isCyan) colorScheme.secondary else colorScheme.primary
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (active) accent.copy(alpha = 0.18f) else colorScheme.surfaceContainerHigh)
-            .border(
-                1.dp,
-                if (active) accent.copy(alpha = 0.6f) else colorScheme.outlineVariant,
-                RoundedCornerShape(6.dp)
-            )
-            .padding(horizontal = 6.dp, vertical = 2.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (active) accent else colorScheme.onSurfaceVariant
-        )
     }
 }
 
@@ -560,7 +554,6 @@ private fun AppRuleEditorSheet(
             }
         }
 
-        // One-tap preset shortcuts
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "QUICK PRESETS",
@@ -574,33 +567,20 @@ private fun AppRuleEditorSheet(
                 BuiltInPresets.all.filter { it.id != "reset" }.forEach { preset ->
                     val matched = chosenRotation == preset.rotationMode &&
                         chosenImmersive == preset.immersiveMode
-                    Surface(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                chosenRotation = preset.rotationMode
-                                chosenImmersive = preset.immersiveMode
-                                chosenPresetTag = preset.title
-                            },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (matched) colorScheme.primaryContainer else colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(
-                            1.dp,
-                            if (matched) colorScheme.primary else colorScheme.outlineVariant
-                        )
-                    ) {
-                        Text(
-                            text = preset.title,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (matched) colorScheme.primary else colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
-                    }
+                    SheetGlassChip(
+                        text = preset.title,
+                        selected = matched,
+                        accent = colorScheme.primary,
+                        onClick = {
+                            chosenRotation = preset.rotationMode
+                            chosenImmersive = preset.immersiveMode
+                            chosenPresetTag = preset.title
+                        }
+                    )
                 }
             }
         }
 
-        // Rotation selector
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "ROTATION OVERRIDE",
@@ -613,32 +593,19 @@ private fun AppRuleEditorSheet(
             ) {
                 RotationMode.entries.forEach { mode ->
                     val selected = chosenRotation == mode
-                    Surface(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                chosenRotation = mode
-                                chosenPresetTag = null
-                            },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (selected) colorScheme.primaryContainer else colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) colorScheme.primary else colorScheme.outlineVariant
-                        )
-                    ) {
-                        Text(
-                            text = "${mode.shortLabel} (${mode.angleBadge})",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (selected) colorScheme.primary else colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-                        )
-                    }
+                    SheetGlassChip(
+                        text = "${mode.shortLabel} (${mode.angleBadge})",
+                        selected = selected,
+                        accent = colorScheme.primary,
+                        onClick = {
+                            chosenRotation = mode
+                            chosenPresetTag = null
+                        }
+                    )
                 }
             }
         }
 
-        // Immersive selector
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = "FULLSCREEN MODE",
@@ -651,27 +618,15 @@ private fun AppRuleEditorSheet(
             ) {
                 ImmersiveMode.entries.forEach { mode ->
                     val selected = chosenImmersive == mode
-                    Surface(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                chosenImmersive = mode
-                                chosenPresetTag = null
-                            },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (selected) colorScheme.secondaryContainer else colorScheme.surfaceContainerHigh,
-                        border = BorderStroke(
-                            1.dp,
-                            if (selected) colorScheme.secondary else colorScheme.outlineVariant
-                        )
-                    ) {
-                        Text(
-                            text = mode.title,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) colorScheme.secondary else colorScheme.onSurface,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
-                    }
+                    SheetGlassChip(
+                        text = mode.title,
+                        selected = selected,
+                        accent = colorScheme.secondary,
+                        onClick = {
+                            chosenImmersive = mode
+                            chosenPresetTag = null
+                        }
+                    )
                 }
             }
         }
@@ -683,6 +638,7 @@ private fun AppRuleEditorSheet(
             if (row.rule != null) {
                 OutlinedButton(
                     onClick = onDelete,
+                    shape = CircleShape,
                     modifier = Modifier
                         .height(48.dp)
                         .testTag("delete_app_rule_button"),
@@ -700,6 +656,8 @@ private fun AppRuleEditorSheet(
             } else {
                 OutlinedButton(
                     onClick = onDismiss,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, Color(0x38FFFFFF)),
                     modifier = Modifier.height(48.dp)
                 ) {
                     Text("Cancel")
@@ -708,6 +666,7 @@ private fun AppRuleEditorSheet(
 
             Button(
                 onClick = { onSave(chosenRotation, chosenImmersive, chosenPresetTag) },
+                shape = CircleShape,
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
@@ -720,5 +679,30 @@ private fun AppRuleEditorSheet(
                 Text("Save App Rule")
             }
         }
+    }
+}
+
+@Composable
+private fun SheetGlassChip(
+    text: String,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val rim = if (selected) accent.copy(alpha = 0.75f) else Color(0x2EFFFFFF)
+    Box(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (selected) accent.copy(alpha = 0.22f) else Color(0x18FFFFFF))
+            .border(1.dp, rim, CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) accent else colorScheme.onSurface
+        )
     }
 }

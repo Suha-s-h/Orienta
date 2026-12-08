@@ -1,7 +1,7 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -39,15 +38,14 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.FullscreenExit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -60,7 +58,15 @@ import com.example.model.DeckPreset
 import com.example.model.DeckRuntimeState
 import com.example.model.ImmersiveMode
 import com.example.model.RotationMode
+import com.example.ui.components.LiquidGlassCard
+import com.example.ui.components.LiquidGlassIconOrb
+import com.example.ui.components.LiquidGlassPillBadge
+import com.example.ui.components.LiquidGlassSectionHeader
 import com.example.ui.components.ViewportTelemetryStage
+import com.example.ui.theme.GlassFillElevated
+import com.example.ui.theme.GlassSpecularBottomRight
+import com.example.ui.theme.GlassSpecularMid
+import com.example.ui.theme.GlassSpecularTopLeft
 
 @Composable
 fun DeckScreen(
@@ -81,10 +87,10 @@ fun DeckScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header Row
+        // Header Row with Floating Glass Capsule Pill
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -104,87 +110,82 @@ fun DeckScreen(
                     )
                 }
 
-                // Floating Mini-Deck Quick Pill
                 val floatingOn = state.preferences.floatingDeckEnabled
-                Surface(
+                val pillRim = if (floatingOn) {
+                    Brush.linearGradient(
+                        colors = listOf(colorScheme.secondary.copy(alpha = 0.85f), colorScheme.secondary.copy(alpha = 0.35f))
+                    )
+                } else {
+                    Brush.linearGradient(
+                        colors = listOf(GlassSpecularTopLeft, GlassSpecularMid, GlassSpecularBottomRight)
+                    )
+                }
+
+                Row(
                     modifier = Modifier
                         .height(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(CircleShape)
+                        .background(
+                            if (floatingOn) colorScheme.secondary.copy(alpha = 0.22f)
+                            else GlassFillElevated
+                        )
+                        .border(1.dp, pillRim, CircleShape)
                         .clickable {
                             if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onToggleFloating(!floatingOn)
                         }
-                        .testTag("quick_floating_toggle"),
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (floatingOn) colorScheme.secondaryContainer else colorScheme.surface,
-                    border = BorderStroke(
-                        1.dp,
-                        if (floatingOn) colorScheme.secondary else colorScheme.outlineVariant
-                    )
+                        .testTag("quick_floating_toggle")
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Layers,
-                            contentDescription = "Toggle floating mini-deck overlay",
-                            tint = if (floatingOn) colorScheme.secondary else colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = if (floatingOn) "FLOAT ON" else "FLOAT",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (floatingOn) colorScheme.secondary else colorScheme.onSurface
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Layers,
+                        contentDescription = "Toggle floating mini-deck overlay",
+                        tint = if (floatingOn) colorScheme.secondary else colorScheme.onSurface,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = if (floatingOn) "FLOAT ON" else "FLOAT",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (floatingOn) colorScheme.secondary else colorScheme.onSurface
+                    )
                 }
             }
         }
 
-        // Master Power Switch Card (In-app toggle to turn the entire engine ON or OFF)
+        // Master Power Switch Glass Card
         item {
             val masterOn = state.preferences.masterEnabled
-            Surface(
+            LiquidGlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable {
-                        if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onToggleMaster(!masterOn)
-                    }
                     .testTag("master_power_card"),
-                shape = RoundedCornerShape(18.dp),
-                color = if (masterOn) colorScheme.surface else colorScheme.surfaceContainerLow,
-                border = BorderStroke(
-                    width = if (masterOn) 1.5.dp else 1.dp,
-                    color = if (masterOn) colorScheme.primary else colorScheme.outlineVariant
-                )
+                shape = RoundedCornerShape(24.dp),
+                isActive = masterOn,
+                accentColor = colorScheme.primary,
+                onClick = {
+                    if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onToggleMaster(!masterOn)
+                }
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (masterOn) colorScheme.primary.copy(alpha = 0.22f)
-                                else colorScheme.surfaceContainerHigh
-                            ),
-                        contentAlignment = Alignment.Center
+                    LiquidGlassIconOrb(
+                        icon = Icons.Default.PowerSettingsNew,
+                        contentDescription = "Orienta Master Power Switch",
+                        active = masterOn,
+                        accentColor = colorScheme.primary,
+                        size = 46.dp,
+                        iconSize = 24.dp
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.PowerSettingsNew,
-                            contentDescription = "Orienta Master Power Switch",
-                            tint = if (masterOn) colorScheme.primary else colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -194,21 +195,11 @@ fun DeckScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colorScheme.onSurface
                             )
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(
-                                        if (masterOn) colorScheme.primary.copy(alpha = 0.2f)
-                                        else colorScheme.surfaceContainerHigh
-                                    )
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = if (masterOn) "ACTIVE" else "STANDBY",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (masterOn) colorScheme.primary else colorScheme.onSurfaceVariant
-                                )
-                            }
+                            LiquidGlassPillBadge(
+                                text = if (masterOn) "ACTIVE" else "STANDBY",
+                                accent = colorScheme.primary,
+                                active = masterOn
+                            )
                         }
                         Text(
                             text = if (masterOn) {
@@ -226,40 +217,36 @@ fun DeckScreen(
                             if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             onToggleMaster(it)
                         },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = colorScheme.onPrimary,
-                            checkedTrackColor = colorScheme.primary,
-                            uncheckedThumbColor = colorScheme.onSurfaceVariant,
-                            uncheckedTrackColor = colorScheme.surfaceContainerHigh
-                        )
+                        colors = glassSwitchColors(colorScheme.primary, colorScheme.onPrimary)
                     )
                 }
             }
         }
 
-        // Normal Permissions Readiness Callout (only shown if core overlay/notification permissions missing)
+        // Overlay Permission Readiness Callout
         if (!state.permissions.hasOverlay) {
             item {
-                Surface(
+                LiquidGlassCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable(onClick = onOpenSetupTab)
                         .testTag("permission_readiness_banner"),
-                    shape = RoundedCornerShape(16.dp),
-                    color = colorScheme.errorContainer.copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, colorScheme.error.copy(alpha = 0.65f))
+                    shape = RoundedCornerShape(20.dp),
+                    isActive = true,
+                    accentColor = colorScheme.error,
+                    onClick = onOpenSetupTab
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
+                        LiquidGlassIconOrb(
+                            icon = Icons.Default.Warning,
                             contentDescription = "Permission required",
-                            tint = colorScheme.error,
-                            modifier = Modifier.size(22.dp)
+                            active = true,
+                            accentColor = colorScheme.error,
+                            size = 38.dp,
+                            iconSize = 20.dp
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -273,17 +260,17 @@ fun DeckScreen(
                                 color = colorScheme.onSurfaceVariant
                             )
                         }
-                        Text(
+                        LiquidGlassPillBadge(
                             text = "SETUP",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorScheme.error
+                            accent = colorScheme.error,
+                            active = true
                         )
                     }
                 }
             }
         }
 
-        // Live Animated Hardware Telemetry Stage
+        // Live Animated Frosted Telemetry Stage
         item {
             ViewportTelemetryStage(
                 state = state,
@@ -294,24 +281,20 @@ fun DeckScreen(
             )
         }
 
-        // Master Guard Shield Card (signature feature from Rotation Control)
+        // Global Orientation Guard Shield Card
         item {
             val guardOn = state.preferences.guardEnabled
-            Surface(
+            LiquidGlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable {
-                        if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onToggleGuard(!guardOn)
-                    }
                     .testTag("master_guard_card"),
-                shape = RoundedCornerShape(18.dp),
-                color = if (guardOn) colorScheme.primaryContainer.copy(alpha = 0.55f) else colorScheme.surface,
-                border = BorderStroke(
-                    width = if (guardOn) 1.5.dp else 1.dp,
-                    color = if (guardOn) colorScheme.primary else colorScheme.outlineVariant
-                )
+                shape = RoundedCornerShape(24.dp),
+                isActive = guardOn,
+                accentColor = colorScheme.primary,
+                onClick = {
+                    if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onToggleGuard(!guardOn)
+                }
             ) {
                 Row(
                     modifier = Modifier
@@ -320,23 +303,14 @@ fun DeckScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (guardOn) colorScheme.primary.copy(alpha = 0.2f)
-                                else colorScheme.surfaceContainerHigh
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Security,
-                            contentDescription = "Global rotation guard shield",
-                            tint = if (guardOn) colorScheme.primary else colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                    LiquidGlassIconOrb(
+                        icon = Icons.Default.Security,
+                        contentDescription = "Global rotation guard shield",
+                        active = guardOn,
+                        accentColor = colorScheme.primary,
+                        size = 46.dp,
+                        iconSize = 22.dp
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Global Orientation Guard",
@@ -360,21 +334,16 @@ fun DeckScreen(
                             onToggleGuard(it)
                         },
                         modifier = Modifier.testTag("master_guard_switch"),
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = colorScheme.onPrimary,
-                            checkedTrackColor = colorScheme.primary,
-                            uncheckedThumbColor = colorScheme.onSurfaceVariant,
-                            uncheckedTrackColor = colorScheme.surfaceContainerHigh
-                        )
+                        colors = glassSwitchColors(colorScheme.primary, colorScheme.onPrimary)
                     )
                 }
             }
         }
 
-        // Quick Presets Strip
+        // Quick Presets Frosted Capsules
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionHeaderLabel(
+                LiquidGlassSectionHeader(
                     title = "QUICK PRESETS",
                     trailing = "ONE-TAP PROFILES"
                 )
@@ -385,7 +354,7 @@ fun DeckScreen(
                         val isActive = state.preferences.guardEnabled == preset.enableGuard &&
                             state.preferences.globalRotationMode == preset.rotationMode &&
                             state.preferences.globalImmersiveMode == preset.immersiveMode
-                        PresetChipCard(
+                        PresetGlassCard(
                             preset = preset,
                             isActive = isActive,
                             onClick = {
@@ -398,10 +367,10 @@ fun DeckScreen(
             }
         }
 
-        // 8-Mode Rotation Control Matrix (2 rows x 4 keycaps)
+        // 8-Mode Rotation Control Matrix (Liquid Glass Control Center Tiles)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionHeaderLabel(
+                LiquidGlassSectionHeader(
                     title = "ROTATION MATRIX",
                     trailing = state.preferences.globalRotationMode.angleBadge
                 )
@@ -410,18 +379,17 @@ fun DeckScreen(
                     modes.chunked(4).forEach { rowModes ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             rowModes.forEach { mode ->
                                 val selected = state.preferences.globalRotationMode == mode &&
                                     (state.preferences.guardEnabled || mode == RotationMode.AUTO_SYSTEM)
-                                TactileKeycap(
+                                GlassMatrixTile(
                                     icon = rotationIconFor(mode),
                                     title = mode.shortLabel,
                                     subtitle = mode.angleBadge,
                                     selected = selected,
                                     accentColor = colorScheme.primary,
-                                    accentContainer = colorScheme.primaryContainer,
                                     onClick = {
                                         if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onSelectRotation(mode)
@@ -437,10 +405,10 @@ fun DeckScreen(
             }
         }
 
-        // 4-Mode Fullscreen Immersive Matrix (2 rows x 2 wide keycaps)
+        // 4-Mode Fullscreen Immersive Matrix (Wide Frosted Glass Cards)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SectionHeaderLabel(
+                LiquidGlassSectionHeader(
                     title = "FULLSCREEN IMMERSIVE",
                     trailing = state.preferences.globalImmersiveMode.title.uppercase()
                 )
@@ -453,7 +421,7 @@ fun DeckScreen(
                         ) {
                             rowModes.forEach { mode ->
                                 val selected = state.preferences.globalImmersiveMode == mode
-                                WideImmersiveKeycap(
+                                WideGlassImmersiveTile(
                                     icon = immersiveIconFor(mode),
                                     title = mode.title,
                                     badge = mode.badge,
@@ -473,77 +441,60 @@ fun DeckScreen(
                 }
             }
         }
-
-        item {
-            Spacer(modifier = Modifier.height(12.dp))
-        }
     }
 }
 
 @Composable
-private fun SectionHeaderLabel(
-    title: String,
-    trailing: String
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = trailing,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-        )
-    }
-}
+private fun glassSwitchColors(accent: Color, onAccent: Color) = SwitchDefaults.colors(
+    checkedThumbColor = onAccent,
+    checkedTrackColor = accent,
+    uncheckedThumbColor = Color(0xFFCBD5E1),
+    uncheckedTrackColor = Color(0x28FFFFFF),
+    uncheckedBorderColor = Color(0x38FFFFFF)
+)
 
 @Composable
-private fun PresetChipCard(
+private fun PresetGlassCard(
     preset: DeckPreset,
     isActive: Boolean,
     onClick: () -> Unit
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .testTag("preset_${preset.id}"),
-        shape = RoundedCornerShape(14.dp),
-        color = if (isActive) colorScheme.primaryContainer.copy(alpha = 0.65f) else colorScheme.surface,
-        border = BorderStroke(
-            width = if (isActive) 1.5.dp else 1.dp,
-            color = if (isActive) colorScheme.primary else colorScheme.outlineVariant
-        )
+    val accent = if (preset.immersiveMode.isImmersiveActive && !preset.rotationMode.isForcedLock) {
+        colorScheme.secondary
+    } else {
+        colorScheme.primary
+    }
+
+    LiquidGlassCard(
+        modifier = Modifier.testTag("preset_${preset.id}"),
+        shape = RoundedCornerShape(18.dp),
+        isActive = isActive,
+        accentColor = accent,
+        onClick = onClick
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(6.dp)
+                        .size(7.dp)
                         .clip(CircleShape)
                         .background(
-                            if (isActive) colorScheme.primary
-                            else if (preset.immersiveMode.isImmersiveActive) colorScheme.secondary
+                            if (isActive) accent
+                            else if (preset.immersiveMode.isImmersiveActive) colorScheme.secondary.copy(alpha = 0.7f)
                             else colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                         )
                 )
                 Text(
                     text = preset.title,
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (isActive) colorScheme.primary else colorScheme.onSurface
+                    color = if (isActive) accent else colorScheme.onSurface
                 )
             }
             Text(
@@ -556,59 +507,43 @@ private fun PresetChipCard(
 }
 
 @Composable
-private fun TactileKeycap(
+private fun GlassMatrixTile(
     icon: ImageVector,
     title: String,
     subtitle: String,
     selected: Boolean,
     accentColor: Color,
-    accentContainer: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    Surface(
-        modifier = modifier
-            .height(84.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) accentContainer.copy(alpha = 0.7f) else colorScheme.surface,
-        border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) accentColor else colorScheme.outlineVariant
-        )
+    LiquidGlassCard(
+        modifier = modifier.height(94.dp),
+        shape = RoundedCornerShape(20.dp),
+        isActive = selected,
+        accentColor = accentColor,
+        onClick = onClick
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 6.dp, vertical = 10.dp),
+                .padding(horizontal = 6.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(if (selected) accentColor else colorScheme.outlineVariant)
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) accentColor else colorScheme.onSurfaceVariant,
-                    maxLines = 1
-                )
-            }
-            Icon(
-                imageVector = icon,
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) accentColor else colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+            LiquidGlassIconOrb(
+                icon = icon,
                 contentDescription = title,
-                tint = if (selected) accentColor else colorScheme.onSurface,
-                modifier = Modifier.size(22.dp)
+                active = selected,
+                accentColor = accentColor,
+                size = 38.dp,
+                iconSize = 20.dp
             )
             Text(
                 text = title,
@@ -622,7 +557,7 @@ private fun TactileKeycap(
 }
 
 @Composable
-private fun WideImmersiveKeycap(
+private fun WideGlassImmersiveTile(
     icon: ImageVector,
     title: String,
     badge: String,
@@ -633,17 +568,13 @@ private fun WideImmersiveKeycap(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val accent = colorScheme.secondary
-    Surface(
-        modifier = modifier
-            .height(106.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) Color(0xFF133640) else colorScheme.surface,
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) accent else colorScheme.outlineVariant
-        )
+    LiquidGlassCard(
+        modifier = modifier.height(114.dp),
+        shape = RoundedCornerShape(22.dp),
+        isActive = selected,
+        accentColor = accent,
+        borderWidth = if (selected) 1.5.dp else 1.dp,
+        onClick = onClick
     ) {
         Column(
             modifier = Modifier
@@ -656,37 +587,19 @@ private fun WideImmersiveKeycap(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        tint = if (selected) accent else colorScheme.onSurface,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    if (selected) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(accent)
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (selected) accent.copy(alpha = 0.25f) else colorScheme.surfaceContainerHigh)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = if (selected) "✓ $badge" else badge,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) accent else colorScheme.onSurfaceVariant
-                    )
-                }
+                LiquidGlassIconOrb(
+                    icon = icon,
+                    contentDescription = title,
+                    active = selected,
+                    accentColor = accent,
+                    size = 34.dp,
+                    iconSize = 18.dp
+                )
+                LiquidGlassPillBadge(
+                    text = if (selected) "✓ $badge" else badge,
+                    accent = accent,
+                    active = selected
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(

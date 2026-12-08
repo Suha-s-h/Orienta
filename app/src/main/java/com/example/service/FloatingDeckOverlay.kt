@@ -147,12 +147,14 @@ class FloatingDeckOverlay(
                 typeface = Typeface.MONOSPACE
                 setTypeface(typeface, Typeface.BOLD)
                 gravity = Gravity.CENTER
-                background = GradientDrawable().apply {
+                elevation = dp(8).toFloat()
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(OverlayColors.HANDLE_BG_TOP, OverlayColors.HANDLE_BG_BOTTOM)
+                ).apply {
                     shape = GradientDrawable.OVAL
-                    setColor(OverlayColors.HANDLE_BG)
                     setStroke(dp(2), strokeColor)
                 }
-                elevation = dp(6).toFloat()
             }
 
             attachDragAndTapListener(handle, params)
@@ -160,12 +162,15 @@ class FloatingDeckOverlay(
         } else {
             val panel = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(10), dp(10), dp(10), dp(10))
-                background = GradientDrawable().apply {
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                elevation = dp(10).toFloat()
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(OverlayColors.PANEL_BG_TOP, OverlayColors.PANEL_BG_BOTTOM)
+                ).apply {
                     shape = GradientDrawable.RECTANGLE
-                    cornerRadius = dp(18).toFloat()
-                    setColor(OverlayColors.PANEL_BG)
-                    setStroke(dp(1), OverlayColors.PANEL_STROKE)
+                    cornerRadius = dp(24).toFloat()
+                    setStroke(dp(1), OverlayColors.SPECULAR_STROKE)
                 }
             }
 
@@ -186,7 +191,7 @@ class FloatingDeckOverlay(
                 refreshContentOnMain(lastState)
             }
             header.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            header.addView(collapseBtn, LinearLayout.LayoutParams(dp(30), dp(28)))
+            header.addView(collapseBtn, LinearLayout.LayoutParams(dp(32), dp(28)))
             attachDragOnlyListener(header, params)
             panel.addView(header)
 
@@ -283,9 +288,12 @@ class FloatingDeckOverlay(
         accentColor: Int,
         onClick: () -> Unit
     ): TextView {
-        val fill = if (active) Color.argb(56, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
-        else OverlayColors.CHIP_BG
-        val stroke = if (active) accentColor else OverlayColors.PANEL_STROKE
+        val fillTop = if (active) Color.argb(88, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+        else OverlayColors.CHIP_BG_TOP
+        val fillBottom = if (active) Color.argb(38, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+        else OverlayColors.CHIP_BG_BOTTOM
+        val stroke = if (active) Color.argb(210, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+        else OverlayColors.CHIP_STROKE
         val textColor = if (active) accentColor else OverlayColors.INK_PRIMARY
 
         return TextView(context).apply {
@@ -295,10 +303,12 @@ class FloatingDeckOverlay(
             typeface = Typeface.MONOSPACE
             setTypeface(typeface, Typeface.BOLD)
             gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(fillTop, fillBottom)
+            ).apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(10).toFloat()
-                setColor(fill)
+                cornerRadius = dp(14).toFloat()
                 setStroke(dp(1), stroke)
             }
             setOnClickListener { onClick() }
@@ -412,12 +422,16 @@ class FloatingDeckOverlay(
         val AMBER = Color.parseColor("#F5A524")
         val CYAN = Color.parseColor("#22D3EE")
         val EMERALD = Color.parseColor("#34D399")
-        val SLATE_STROKE = Color.parseColor("#475569")
-        val INK_PRIMARY = Color.parseColor("#F1F5F9")
-        val INK_SECONDARY = Color.parseColor("#94A3B8")
-        val HANDLE_BG = Color.parseColor("#EE14181F")
-        val PANEL_BG = Color.parseColor("#F20B0D10")
-        val PANEL_STROKE = Color.parseColor("#2A3240")
-        val CHIP_BG = Color.parseColor("#1C222C")
+        val SLATE_STROKE = Color.parseColor("#59FFFFFF")
+        val INK_PRIMARY = Color.parseColor("#F8FAFC")
+        val INK_SECONDARY = Color.parseColor("#CBD5E1")
+        val HANDLE_BG_TOP = Color.parseColor("#E61A283B")
+        val HANDLE_BG_BOTTOM = Color.parseColor("#CC0A111B")
+        val PANEL_BG_TOP = Color.parseColor("#EC152233")
+        val PANEL_BG_BOTTOM = Color.parseColor("#DB080E17")
+        val SPECULAR_STROKE = Color.parseColor("#52FFFFFF")
+        val CHIP_BG_TOP = Color.parseColor("#2EFFFFFF")
+        val CHIP_BG_BOTTOM = Color.parseColor("#12FFFFFF")
+        val CHIP_STROKE = Color.parseColor("#38FFFFFF")
     }
 }
