@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.example.ScreenDeckApplication
+import com.example.model.DeckPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,12 +23,22 @@ class BootCompletedReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 val prefs = app.controller.repository.preferencesFlow.first()
-                if (prefs.startOnBoot && (prefs.guardEnabled || prefs.globalImmersiveMode.isImmersiveActive || prefs.floatingDeckEnabled)) {
+                if (shouldStartOnBoot(prefs)) {
                     app.controller.startOrUpdateForegroundService()
                 }
             } finally {
                 pendingResult.finish()
             }
+        }
+    }
+
+    companion object {
+        internal fun shouldStartOnBoot(prefs: DeckPreferences): Boolean {
+            if (!prefs.startOnBoot || !prefs.masterEnabled) return false
+            return prefs.notificationBarEnabled ||
+                prefs.guardEnabled ||
+                prefs.globalImmersiveMode.isImmersiveActive ||
+                prefs.floatingDeckEnabled
         }
     }
 }

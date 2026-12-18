@@ -173,12 +173,7 @@ class ScreenDeckController(
             return
         }
 
-        val shouldKeepServiceAlive = masterOn && (
-            state.preferences.guardEnabled ||
-            state.effectiveImmersiveMode.isImmersiveActive ||
-            state.preferences.floatingDeckEnabled ||
-            state.activeAppRulePackage != null
-        )
+        val shouldKeepServiceAlive = shouldKeepForegroundServiceAlive(state)
 
         val guardActive = masterOn && (state.preferences.guardEnabled || state.activeAppRulePackage != null)
         val autoRotateKey = Triple(state.effectiveRotationMode, guardActive, state.preferences.syncSystemAutoRotate)
@@ -415,7 +410,6 @@ class ScreenDeckController(
                     floatingDeckEnabled = false
                 )
             }
-            stopForegroundService()
         }
     }
 
@@ -461,6 +455,15 @@ class ScreenDeckController(
     }
 
     companion object {
+        internal fun shouldKeepForegroundServiceAlive(state: DeckRuntimeState): Boolean {
+            if (!state.preferences.masterEnabled) return false
+            return state.preferences.notificationBarEnabled ||
+                state.preferences.guardEnabled ||
+                state.effectiveImmersiveMode.isImmersiveActive ||
+                state.preferences.floatingDeckEnabled ||
+                state.activeAppRulePackage != null
+        }
+
         internal fun resolveToggledImmersiveMode(
             current: ImmersiveMode,
             preferred: ImmersiveMode
